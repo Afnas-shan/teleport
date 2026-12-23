@@ -14,10 +14,10 @@
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://github.com/Afnas-shan/teleport/releases)
 [![Java](https://img.shields.io/badge/Java-17-orange?logo=openjdk&logoColor=white)](#build-from-source)
 [![MapLibre](https://img.shields.io/badge/Map-MapLibre%20GL-396CB2)](https://maplibre.org/)
-[![Release](https://img.shields.io/badge/Release-v3.0.3-2df59a)](https://github.com/Afnas-shan/teleport/releases/tag/v3.0.3)
+[![Release](https://img.shields.io/badge/Release-v3.1.0-2df59a)](https://github.com/Afnas-shan/teleport/releases/tag/v3.1.0)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-c9a96a.svg)](#contributing)
 
-📱 **[Download APK](https://github.com/Afnas-shan/teleport/releases/download/v3.0.3/Teleport-v3.0.3.apk)** |
+📱 **[Download APK](https://github.com/Afnas-shan/teleport/releases/download/v3.1.0/Teleport-v3.1.0.apk)** |
 🚀 **[Releases](https://github.com/Afnas-shan/teleport/releases)** |
 🐛 **[Issues](https://github.com/Afnas-shan/teleport/issues)**
 
@@ -51,13 +51,32 @@ If you searched for a *mock GPS Android* app, a *fake location* app, or a
   long-press to place the pin there
 - 🌙 **Premium dark UI** — clean bottom sheet, Map / Routes / Favourites /
   Settings navigation, smooth iOS-like animations, high-refresh-rate support
+- 🛰️ **Realistic location stream** — natural GPS wander, real speed/bearing
+  while you move, varying accuracy/altitude/satellite count, and GPS,
+  network, and fused providers that each behave like themselves
 - 🔓 **No root required** — uses Android's built-in mock location support
 - 🚫 **No ads, no account, no tracking** — nothing to sign up for
+
+## 🆕 What's new in v3.1.0
+
+- **Realistic movement** — speed and bearing are computed from your actual
+  pin/joystick movement and decay to zero when you stop, instead of always
+  reporting `0 m/s` facing north
+- **Natural GPS wander** — the reported point drifts smoothly within a
+  couple of metres of your pin, like a real fix, instead of being frozen
+- **Per-provider behaviour** — GPS is the most accurate, network is coarser
+  with a small consistent offset, fused sits in between; accuracy, altitude,
+  and GPS satellite count (8–14) vary gently over time
+- **Smooth small moves** — moving the pin a short distance (<500 m) glides
+  there at a realistic pace; far jumps still teleport instantly
+- Honest note: this makes the location stream behave like a real one, but
+  Android still marks it as mock — apps that check the mock flag can still
+  tell. There is no undetectable mode.
 
 ## 📥 Install
 
 1. Download the latest APK:
-   **[Teleport-v3.0.3.apk](https://github.com/Afnas-shan/teleport/releases/download/v3.0.3/Teleport-v3.0.3.apk)**
+   **[Teleport-v3.1.0.apk](https://github.com/Afnas-shan/teleport/releases/download/v3.1.0/Teleport-v3.1.0.apk)**
    (or browse all [releases](https://github.com/Afnas-shan/teleport/releases)).
 2. Install it. Android may ask you to allow **"install unknown apps"** for
    your browser/file manager — that is normal for sideloaded APKs.
