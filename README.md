@@ -14,10 +14,10 @@
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://github.com/Afnas-shan/teleport/releases)
 [![Java](https://img.shields.io/badge/Java-17-orange?logo=openjdk&logoColor=white)](#build-from-source)
 [![MapLibre](https://img.shields.io/badge/Map-MapLibre%20GL-396CB2)](https://maplibre.org/)
-[![Release](https://img.shields.io/badge/Release-v3.1.0-2df59a)](https://github.com/Afnas-shan/teleport/releases/tag/v3.1.0)
+[![Release](https://img.shields.io/badge/Release-v3.1.1-2df59a)](https://github.com/Afnas-shan/teleport/releases/tag/v3.1.1)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-c9a96a.svg)](#contributing)
 
-📱 **[Download APK](https://github.com/Afnas-shan/teleport/releases/download/v3.1.0/Teleport-v3.1.0.apk)** |
+📱 **[Download APK](https://github.com/Afnas-shan/teleport/releases/download/v3.1.1/Teleport-v3.1.1.apk)** |
 🚀 **[Releases](https://github.com/Afnas-shan/teleport/releases)** |
 🐛 **[Issues](https://github.com/Afnas-shan/teleport/issues)**
 
@@ -57,7 +57,14 @@ If you searched for a *mock GPS Android* app, a *fake location* app, or a
 - 🔓 **No root required** — uses Android's built-in mock location support
 - 🚫 **No ads, no account, no tracking** — nothing to sign up for
 
-## 🆕 What's new in v3.1.0
+## 🆕 What's new in v3.1.1
+
+- **F-Droid preparation** — MapLibre GL JS/CSS is now bundled inside the
+  app (no CDN download), icons are original MIT line icons, and a Gradle
+  build + F-Droid/Fastlane store metadata were added
+- No behaviour change from v3.1.0
+
+## What's new in v3.1.0
 
 - **Realistic movement** — speed and bearing are computed from your actual
   pin/joystick movement and decay to zero when you stop, instead of always
@@ -76,7 +83,7 @@ If you searched for a *mock GPS Android* app, a *fake location* app, or a
 ## 📥 Install
 
 1. Download the latest APK:
-   **[Teleport-v3.1.0.apk](https://github.com/Afnas-shan/teleport/releases/download/v3.1.0/Teleport-v3.1.0.apk)**
+   **[Teleport-v3.1.1.apk](https://github.com/Afnas-shan/teleport/releases/download/v3.1.1/Teleport-v3.1.1.apk)**
    (or browse all [releases](https://github.com/Afnas-shan/teleport/releases)).
 2. Install it. Android may ask you to allow **"install unknown apps"** for
    your browser/file manager — that is normal for sideloaded APKs.
@@ -195,17 +202,16 @@ that needs an API key — free and no-key is the point.
 Teleport's code is [MIT](LICENSE) © Afnas Palamadathil. Map data and icons
 remain under their own licences:
 
-- Map rendering: [MapLibre GL JS](https://maplibre.org/)
+- Map rendering: [MapLibre GL JS](https://maplibre.org/) 4.7.1, bundled
+  locally in `assets/vendor/` (BSD-3-Clause, licence file included) —
+  no CDN, F-Droid friendly
 - Day/Night styles and tiles: [OpenFreeMap](https://openfreemap.org/)
   © OpenMapTiles © [OpenStreetMap](https://www.openstreetmap.org/copyright)
   contributors
 - Satellite imagery: Esri World Imagery (Esri, Maxar, Earthstar
   Geographics) with Esri reference labels
 - Place search: OpenStreetMap Nominatim
-- UI icons: Untitled UI free icons (`@untitledui/icons`), © Untitled UI,
-  used under the [Untitled UI licence](https://www.untitledui.com/license) —
-  project use is allowed; the icons may not be sold, sublicensed, or
-  distributed as an icon library or UI kit
+- UI icons: original line icons drawn for Teleport, MIT like the code
 
 Map attribution is shown in the app via the small ⓘ button and in
 Settings, as the data licences require.

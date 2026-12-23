@@ -9,8 +9,7 @@ android/build/
 *.idsig
 *.aab
 
-# Generated launcher icons (build-apk.sh regenerates them)
-android/app/src/main/res/mipmap-*/ic_launcher*.png
+# Launcher mipmaps are committed (Gradle/F-Droid build needs them)
 
 # Local / editor
 .DS_Store
