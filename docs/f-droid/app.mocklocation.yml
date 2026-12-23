@@ -1,0 +1,41 @@
+Categories:
+  - Navigation
+  - Development
+License: MIT
+AuthorName: Afnas Palamadathil
+SourceCode: https://github.com/Afnas-shan/teleport
+IssueTracker: https://github.com/Afnas-shan/teleport/issues
+Changelog: https://github.com/Afnas-shan/teleport/releases
+
+AutoName: Teleport
+Description: |-
+  Teleport is a free, open-source mock location app. Tap the map to drop a
+  pin, search a place, or enter coordinates, then Start — the phone reports
+  that location to other apps via Developer Options mock location. No root,
+  no ads, no account. Dark/light/satellite MapLibre map, walk joystick,
+  favourites, realistic speed/bearing and natural GPS drift.
+
+  Android marks mock locations, so apps that check can still tell. Use for
+  testing, development and other lawful purposes only.
+
+RepoType: git
+Repo: https://github.com/Afnas-shan/teleport.git
+
+Builds:
+  - versionName: 3.1.1
+    versionCode: 24
+    commit: v3.1.1
+    subdir: android/app
+    gradle:
+      - yes
+
+# Satellite tiles are Esri's proprietary service; map/search use
+# OpenFreeMap/OpenStreetMap/Nominatim (free services).
+AntiFeatures:
+  NonFreeNet:
+    en-US: Satellite imagery tiles are served by Esri (non-free network service)
+
+AutoUpdateMode: Version v%v
+UpdateCheckMode: Tags
+CurrentVersion: 3.1.1
+CurrentVersionCode: 24
