@@ -1,75 +1,180 @@
-# Teleport
+<div align="center">
 
-**Your location, anywhere.** Teleport is a free, open-source Android
-mock-location app. Open it and the map centres on your current location;
-tap anywhere (or search a place, or type coordinates) to drop a pin, tap
-**Start**, and other apps see that fake location.
+<img src="assets/banner.png" alt="Teleport — free open-source mock location app for Android" width="100%" />
 
-No root needed. Android 8.0+.
+# 📍 Teleport
 
-## Features
+**Your free, open-source mock location app for Android.**
 
-- Full-screen map with three styles: **Night**, **Day** and **Satellite**,
-  with street names, building/place labels, road signs and 3D buildings
-  at close zoom
-- Opens centred on your current location (view only — no pin placed,
-  mock not started)
-- Tap the map, search a place, or enter `lat, lng` coordinates to place
-  the pin; drag the pin to adjust
-- **Routes**: walk joystick (hold N/S/E/W to move at walking speed,
-  1.4 m/s) plus coordinates and accuracy controls
-- **Favourites**: save and jump back to a favourite place
-- Current-location button (tap = show real location, long-press =
-  place the pin there)
-- Smooth, iOS-like animations and high-refresh-rate support
-- Clean dark UI with a bottom sheet and Map / Routes / Favourites /
-  Settings navigation
+*Fake GPS / location spoofer — no root, no ads, no account.*
 
-## Setup (one time)
+*Tap a place on the map, press Start, and your phone reports that fake location.*
 
-Android only allows mock locations from an app you select yourself:
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://github.com/Afnas-shan/teleport/releases)
+[![Java](https://img.shields.io/badge/Java-17-orange?logo=openjdk&logoColor=white)](#build-from-source)
+[![MapLibre](https://img.shields.io/badge/Map-MapLibre%20GL-396CB2)](https://maplibre.org/)
+[![Release](https://img.shields.io/badge/Release-v3.0.3-2df59a)](https://github.com/Afnas-shan/teleport/releases/tag/v3.0.3)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-c9a96a.svg)](#contributing)
 
-1. Install the APK (allow "install unknown apps" if asked).
-2. Enable **Developer Options**: Settings → About phone → tap
+📱 **[Download APK](https://github.com/Afnas-shan/teleport/releases/download/v3.0.3/Teleport-v3.0.3.apk)** |
+🚀 **[Releases](https://github.com/Afnas-shan/teleport/releases)** |
+🐛 **[Issues](https://github.com/Afnas-shan/teleport/issues)**
+
+</div>
+
+---
+
+Most fake GPS apps are full of ads, subscriptions, and dark patterns — and
+half of them still want root. Teleport does one job, cleanly: it is a
+**mock location app** (also called a fake GPS or GPS spoofer) with a modern
+dark map UI, built on Android's official **Developer Options → Mock location
+app** mechanism. No root, no account, no ads, and the source is right here.
+
+If you searched for a *mock GPS Android* app, a *fake location* app, or a
+*location spoofer* without root, this is that — free and open source.
+
+## ✨ Features
+
+- 🗺️ **Full-screen map** — Night, Day, and Satellite styles with street
+  names, place labels, road signs, and 3D buildings at close zoom
+- 📍 **Tap to drop a pin** — tap anywhere, search a place by name, or type
+  `lat, lng` coordinates; drag the pin to fine-tune
+- ▶️ **One-tap Start / Stop** — green Start begins the mock location,
+  red Stop returns your real GPS position
+- 🎯 **Opens on your current location** — view only; no pin is placed and
+  nothing is mocked until you press Start
+- 🕹️ **Routes / walk joystick** — hold N/S/E/W to move at walking speed
+  (1.4 m/s), with coordinates and accuracy controls
+- ⭐ **Favourites** — save places and jump back to them in one tap
+- 🧭 **Current-location button** — tap to see your real location,
+  long-press to place the pin there
+- 🌙 **Premium dark UI** — clean bottom sheet, Map / Routes / Favourites /
+  Settings navigation, smooth iOS-like animations, high-refresh-rate support
+- 🔓 **No root required** — uses Android's built-in mock location support
+- 🚫 **No ads, no account, no tracking** — nothing to sign up for
+
+## 📥 Install
+
+1. Download the latest APK:
+   **[Teleport-v3.0.3.apk](https://github.com/Afnas-shan/teleport/releases/download/v3.0.3/Teleport-v3.0.3.apk)**
+   (or browse all [releases](https://github.com/Afnas-shan/teleport/releases)).
+2. Install it. Android may ask you to allow **"install unknown apps"** for
+   your browser/file manager — that is normal for sideloaded APKs.
+3. Enable **Developer Options**: Settings → About phone → tap
    **Build number** 7 times.
-3. Settings → Developer Options → **Mock location app** → select
+4. Go to Settings → Developer Options → **Mock location app** → select
    **Teleport**.
-4. Open Teleport, tap the map to place your pin, tap **Start**.
-5. Open another app (e.g. Google Maps) — it should show the fake
-   location. Tap **Stop** in Teleport to return to your real location.
+5. Open Teleport, allow location permission, tap the map to place your
+   pin, and press **Start**.
 
-## Download
+> APKs are debug-signed for direct sideloading (not a Play Store release),
+> so an install warning is expected. Updates install over the top as long
+> as they are signed with the same key.
 
-**Latest release: [Teleport v3.0.3 APK](https://github.com/Afnas-shan/teleport/releases/download/v3.0.3/Teleport-v3.0.3.apk)**
+**Requires:** Android 8.0+ and an internet connection for map tiles and
+place search.
 
-APKs are debug-signed for direct sideloading (not Play Store). Android
-may show an install warning — that is expected for sideloaded apps.
-Updates install over the top as long as they are signed with the same
-key, so keep your signing keystore safe and never commit it.
+## 🚀 How to use
 
-You can also build from source below, or use the GitHub Actions
-workflow (see `android/android-workflow.yml`) to build a debug APK
-in CI.
+1. Open Teleport — the map centres on your current location.
+2. **Tap the map**, use **search**, or enter coordinates to drop the pin
+   where you want to appear.
+3. Press **Start**. Other apps now see the fake location — try it in
+   Google Maps.
+4. Use **Routes** to walk around with the joystick, or save the spot in
+   **Favourites** for next time.
+5. Press **Stop** to go back to your real location.
 
-## Build from source
+## ⚙️ How it works
 
-No Gradle. The build script uses `aapt2`, `javac`, `d8`, `zipalign`
-and `apksigner` directly.
+Android has a built-in developer feature for testing location-based apps:
+you pick one app under **Developer Options → Mock location app**, and that
+app can feed test coordinates to the system location providers. Teleport is
+a friendly front-end for exactly that — a foreground service publishes your
+chosen pin as the mock GPS/network location until you press Stop.
 
-Requirements: JDK 17, Android SDK platform 34 + build-tools 34,
-Python 3 with Pillow (launcher icons are generated by the script).
+The map is [MapLibre GL JS](https://maplibre.org/) with free, no-API-key
+[OpenFreeMap](https://openfreemap.org/) styles (OpenStreetMap data) and Esri
+satellite imagery. The app itself is plain Java with a WebView map — small,
+fast, and easy to audit.
+
+## ❓ FAQ
+
+**Is Teleport a fake GPS app?**
+Yes. "Mock location", "fake GPS", "GPS spoofer", and "location spoofer" all
+describe the same thing: your phone reports a location you chose instead of
+your real one. Teleport does this through Android's official mock location
+setting.
+
+**Does it need root?**
+No. Teleport is a no-root mock location app. You only need Developer
+Options enabled and Teleport selected as the mock location app (see
+[Install](#-install)).
+
+**Why does an app detect the mock location?**
+Android marks mock locations, and apps can check that flag. Some apps and
+games refuse to work, show a warning, or may restrict your account when a
+mock location is detected. There is no honest way around that without root
+tricks — use Teleport at your own risk, especially in games.
+
+**Why doesn't the fake location show in some app?**
+Fused-location behaviour varies by device and app; some apps cache your
+real position or use Wi-Fi/cell positioning. Force-stopping the target app
+after pressing Start often helps. Also confirm Teleport is still selected
+under Developer Options → Mock location app.
+
+**Does it work on iPhone?**
+No — Teleport is Android-only. iOS has no equivalent user-facing mock
+location setting.
+
+**Is it really free?**
+Yes: MIT-licensed, no ads, no account, no subscription. The map tiles are
+free OpenStreetMap-based styles with no API key.
+
+## 🛠️ Build from source
+
+No Gradle — the build script uses `aapt2`, `javac`, `d8`, `zipalign`, and
+`apksigner` directly.
+
+Requirements: JDK 17, Android SDK platform 34 + build-tools 34, Python 3
+with Pillow (launcher icons are generated by the script).
 
 ```bash
-cd android
+git clone https://github.com/Afnas-shan/teleport.git
+cd teleport/android
 export ANDROID_SDK_ROOT=/path/to/android-sdk
 ./build-apk.sh
 ```
 
-This produces `Teleport.apk` in the repository root. If no
-`debug.keystore` exists, the script generates a local debug keystore
-automatically — it is git-ignored; never commit a keystore.
+This produces `Teleport.apk` in the repository root. If no `debug.keystore`
+exists, the script generates a local debug keystore automatically — it is
+git-ignored; **never commit a keystore**. A GitHub Actions workflow template
+is included at `android/android-workflow.yml` (move it to
+`.github/workflows/android.yml` to activate CI builds).
 
-## Map data and attribution
+## 🗺️ Roadmap
+
+- [ ] GPX route playback (walk/drive along a recorded route)
+- [ ] Saved routes and route speed control
+- [ ] Quick Settings tile to start/stop mocking
+- [ ] More map styles and offline tile caching
+- [ ] Play Store–ready release signing
+
+Ideas and bug reports are welcome in
+[Issues](https://github.com/Afnas-shan/teleport/issues).
+
+## 🤝 Contributing
+
+PRs are welcome. Keep changes small and focused, match the existing clean
+dark UI, and test on a real device if you can (mock location behaviour
+varies by phone). Please don't add ads, analytics, accounts, or anything
+that needs an API key — free and no-key is the point.
+
+## ⚖️ Licence and attribution
+
+Teleport's code is [MIT](LICENSE) © Afnas Palamadathil. Map data and icons
+remain under their own licences:
 
 - Map rendering: [MapLibre GL JS](https://maplibre.org/)
 - Day/Night styles and tiles: [OpenFreeMap](https://openfreemap.org/)
@@ -78,28 +183,28 @@ automatically — it is git-ignored; never commit a keystore.
 - Satellite imagery: Esri World Imagery (Esri, Maxar, Earthstar
   Geographics) with Esri reference labels
 - Place search: OpenStreetMap Nominatim
+- UI icons: Untitled UI free icons (`@untitledui/icons`), © Untitled UI,
+  used under the [Untitled UI licence](https://www.untitledui.com/license) —
+  project use is allowed; the icons may not be sold, sublicensed, or
+  distributed as an icon library or UI kit
 
 Map attribution is shown in the app via the small ⓘ button and in
 Settings, as the data licences require.
 
-## Icons
+## ⚠️ Disclaimer
 
-UI icons are Untitled UI free icons (`@untitledui/icons`), © Untitled
-UI, used under the Untitled UI licence: personal and commercial
-project use is allowed; the icons themselves may not be sold,
-sublicensed or distributed as an icon library or UI kit.
-Full licence: https://www.untitledui.com/license
+Teleport is a developer/testing tool for mock locations. Use it lawfully
+and responsibly — for app testing, development, privacy experimentation,
+and other legitimate purposes. You are responsible for how you use a fake
+location, including any terms-of-service or account consequences in other
+apps and games. The author is not liable for misuse.
 
-## Honest limits
+---
 
-- Some apps and games detect mock locations and may refuse to work,
-  warn, or restrict your account. Use at your own risk, especially in
-  games.
-- Internet is needed for map tiles and place search.
-- Fused-location behaviour varies by device.
-- This is a sideload debug build, not a Play Store release.
+<div align="center">
 
-## Licence
+**Teleport — your location, anywhere.** 📍
 
-MIT — see [LICENSE](LICENSE). Map data and icons remain under their
-own licences above.
+⭐ Star the repo if it helped you find a clean, no-root fake GPS app.
+
+</div>
