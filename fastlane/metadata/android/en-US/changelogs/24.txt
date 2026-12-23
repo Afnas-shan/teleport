@@ -1,0 +1,1 @@
+F-Droid preparation: MapLibre is now bundled inside the app (no CDN download), icons are original MIT line icons, Gradle build and store metadata added. Includes the v3.1.0 realistic location stream: real speed/bearing, natural GPS drift, varying accuracy, per-provider behaviour, altitude and satellite count.
