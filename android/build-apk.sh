@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build Teleport-v3.0.3.apk without Gradle: aapt2 + javac + d8 + zipalign + apksigner.
+# Build Teleport-v3.1.0.apk without Gradle: aapt2 + javac + d8 + zipalign + apksigner.
 # Requires: JDK 17, Android SDK platform 34 + build-tools 34, python3 with Pillow.
 set -euo pipefail
 cd "$(dirname "$0")"
