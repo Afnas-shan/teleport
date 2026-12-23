@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"/>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+  html,body,#map{height:100%;margin:0;background:#0B1E3A;font-family:-apple-system,Roboto,'Segoe UI',sans-serif;overscroll-behavior:none}
+  .maplibregl-canvas{outline:none}
+  /* Right control stack sits above the current-location button (48px),
+     which sits 12px above the bottom sheet: sheet-top + 12 + 48 + 12 gap.
+     --sheet-top is set from Android (window.setSheetTop) so the stack
+     never overlaps the target button whatever the sheet/inset height. */
+  :root{--sheet-top:216px}
+  .maplibregl-ctrl-bottom-right{margin-bottom:calc(var(--sheet-top) + 72px);margin-right:16px}
+  .maplibregl-ctrl-group{background:rgba(10,16,36,.92)!important;border:1px solid #3a466e;border-radius:16px!important;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.35);backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%)}
+  .maplibregl-ctrl-group button{width:42px!important;height:42px!important;background:transparent;transition:background .15s ease}
+  .maplibregl-ctrl-group button:active{background:rgba(255,255,255,.18)}
+  .maplibregl-ctrl-group button+button{border-top:1px solid rgba(255,255,255,.18)}
+  .maplibregl-ctrl button .maplibregl-ctrl-icon{filter:invert(1)}
+  /* Legal-minimal attribution: tiny (i) only, no bar. Full credit is
+     one tap away here and also inside the app Settings sheet. */
+  #attrib{position:absolute;left:12px;bottom:calc(var(--sheet-top) + 12px);z-index:5;
+    width:20px;height:20px;border-radius:50%;border:1px solid rgba(255,255,255,.35);
+    background:rgba(10,16,36,.45);color:rgba(255,255,255,.75);font-size:11px;
+    font-style:italic;font-family:Georgia,serif;line-height:18px;text-align:center;
+    padding:0;cursor:pointer}
+  #attrib-text{position:absolute;left:38px;bottom:calc(var(--sheet-top) + 12px);z-index:5;
+    display:none;background:rgba(10,16,36,.88);color:#cfd6ea;font-size:9px;line-height:1.4;
+    padding:4px 8px;border-radius:8px;max-width:70vw}
+  #attrib-text a{color:#cfd6ea}
+  /* Design pin: 48x56 green #2df59a, dark centre (Main.dc.html) */
+  .teleport-pin{width:48px;height:56px;position:relative;cursor:grab;will-change:transform}
+  .teleport-pin:active{cursor:grabbing}
+  .teleport-pin .pin{width:48px;height:56px;transform-origin:50% 100%;
+    transition:transform .22s cubic-bezier(.2,.9,.25,1.2),filter .22s ease;
+    filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+  .teleport-pin .pin svg{display:block}
+  .teleport-pin.dragging .pin{transform:translateY(-10px) scale(1.15);filter:drop-shadow(0 16px 18px rgba(0,0,0,.5))}
+  .teleport-pin.drop .pin{animation:pinDrop .38s cubic-bezier(.2,.9,.3,1.25)}
+  @keyframes pinDrop{0%{transform:translateY(-16px) scale(1.08)}55%{transform:translateY(1px) scale(.97,1.03)}100%{transform:translateY(0) scale(1)}}
+  .current-location-dot{width:22px;height:22px;border-radius:50%;background:#2DF59A;border:3px solid #0a1024;box-sizing:border-box;box-shadow:0 2px 10px rgba(0,0,0,.45);pointer-events:none;position:relative;will-change:transform}
+  .current-location-dot::after{content:'';position:absolute;inset:-13px;border-radius:50%;background:rgba(45,245,154,.28);animation:currentPulse 1.8s cubic-bezier(.2,.6,.35,1) infinite}
+  @keyframes currentPulse{0%{transform:scale(.45);opacity:1}100%{transform:scale(1.15);opacity:0}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<button id="attrib" aria-label="Map attribution">i</button>
+<div id="attrib-text"></div>
+<script>
+var startLat = 23.0, startLng = 66.0, startLayer = 'night', startAccuracy = 5, startZoom = 4, startPin = false;
+try {
+  var p = new URLSearchParams(location.search);
+  if (p.get('lat')) startLat = parseFloat(p.get('lat'));
+  if (p.get('lng')) startLng = parseFloat(p.get('lng'));
+  if (p.get('layer')) startLayer = p.get('layer');
+  if (p.get('accuracy')) startAccuracy = parseFloat(p.get('accuracy')) || 5;
+  if (p.get('zoom')) startZoom = parseInt(p.get('zoom'), 10) || 4;
+  startPin = p.get('pin') === '1';
+} catch (e) {}
+
+/* Rich Google-Maps-like basemaps, free, no API key / no watermark:
+   Day   = OpenFreeMap "liberty" (POI names+icons, street names, road
+           shields, building footprints + 3D buildings) recoloured in
+           code toward Google Maps colours, labels enlarged.
+   Night = OpenFreeMap "dark" + POI/street labels + 3D buildings added.
+   Satellite = Esri World Imagery + place labels. */
+var STYLE_URLS = {
+  day: 'https://tiles.openfreemap.org/styles/liberty',
+  night: 'https://tiles.openfreemap.org/styles/dark'
+};
+var SATELLITE = {
+  version: 8,
+  sources: {
+    esri: {type: 'raster', tileSize: 256, maxzoom: 19,
+      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+      attribution: 'Esri, Maxar, Earthstar Geographics'},
+    labels: {type: 'raster', tileSize: 256, maxzoom: 19,
+      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}']}
+  },
+  layers: [
+    {id: 'esri', type: 'raster', source: 'esri'},
+    {id: 'labels', type: 'raster', source: 'labels'}
+  ]
+};
+var ALIASES = {streets: 'day', dark: 'night', satellite: 'satellite', day: 'day', night: 'night'};
+var currentLayer = ALIASES[startLayer] || 'night';
+var styleCache = {};
+
+function layerById(style, id) {
+  for (var i = 0; i < style.layers.length; i++)
+    if (style.layers[i].id === id) return style.layers[i];
+  return null;
+}
+function setPaint(style, id, key, value) {
+  var l = layerById(style, id); if (!l) return;
+  l.paint = l.paint || {}; l.paint[key] = value;
+}
+function setLayout(style, id, key, value) {
+  var l = layerById(style, id); if (!l) return;
+  l.layout = l.layout || {}; l.layout[key] = value;
+}
+function setMinZoom(style, id, z) {
+  var l = layerById(style, id); if (l) l.minzoom = z;
+}
+var NAME_FIELD = ['case', ['has', 'name:nonlatin'],
+  ['concat', ['get', 'name:latin'], '\n', ['get', 'name:nonlatin']],
+  ['coalesce', ['get', 'name_en'], ['get', 'name']]];
+
+function customiseDay(style) {
+  /* Google-like palette */
+  setPaint(style, 'background', 'background-color', '#f2f1ec');
+  setPaint(style, 'water', 'fill-color', '#aad3df');
+  setPaint(style, 'park', 'fill-color', '#c8e6c9');
+  setPaint(style, 'park', 'fill-opacity', 0.85);
+  setPaint(style, 'landcover_wood', 'fill-color', '#b7ddb0');
+  setPaint(style, 'landcover_grass', 'fill-color', '#d3ecd0');
+  setPaint(style, 'landuse_residential', 'fill-color', '#f0ece4');
+  setPaint(style, 'building', 'fill-color', '#e9e1d3');
+  setPaint(style, 'building-3d', 'fill-extrusion-color',
+    ['interpolate', ['linear'], ['get', 'render_height'],
+     0, '#ece3d4', 30, '#ddd0ba', 90, '#c9b48f']);
+  setPaint(style, 'building-3d', 'fill-extrusion-opacity', 0.88);
+  setMinZoom(style, 'building', 12.5);
+  /* Roads: white streets, warm major roads, grey casing */
+  ['road_minor', 'road_service_track', 'road_link', 'bridge_street', 'bridge_link'].forEach(function(id) {
+    setPaint(style, id, 'line-color', '#ffffff');
+  });
+  ['road_secondary_tertiary', 'bridge_secondary_tertiary'].forEach(function(id) {
+    setPaint(style, id, 'line-color', '#fff3c4');
+  });
+  ['road_trunk_primary', 'bridge_trunk_primary'].forEach(function(id) {
+    setPaint(style, id, 'line-color', '#ffd9a0');
+  });
+  ['road_motorway', 'bridge_motorway', 'road_motorway_link'].forEach(function(id) {
+    setPaint(style, id, 'line-color', '#f9b183');
+  });
+  /* Labels: bigger, darker, stronger halo; POI appear one zoom earlier */
+  setMinZoom(style, 'poi_r1', 14);
+  setMinZoom(style, 'poi_r7', 15);
+  setMinZoom(style, 'poi_r20', 16);
+  ['poi_r1', 'poi_r7', 'poi_r20'].forEach(function(id) {
+    setLayout(style, id, 'text-size', 12.5);
+    setLayout(style, id, 'icon-size', 1.05);
+    setPaint(style, id, 'text-color', '#3c4043');
+    setPaint(style, id, 'text-halo-color', '#ffffff');
+    setPaint(style, id, 'text-halo-width', 1.4);
+  });
+  setLayout(style, 'poi_transit', 'text-size', 12.5);
+  setPaint(style, 'poi_transit', 'text-color', '#1a56db');
+  setMinZoom(style, 'highway-name-major', 11);
+  setMinZoom(style, 'highway-name-minor', 14.5);
+  setMinZoom(style, 'highway-name-path', 15);
+  ['highway-name-major', 'highway-name-minor', 'highway-name-path'].forEach(function(id) {
+    setLayout(style, id, 'text-size',
+      ['interpolate', ['linear'], ['zoom'], 12, 12, 14, 13.5, 17, 14.5]);
+    setPaint(style, id, 'text-color', '#3c4043');
+    setPaint(style, id, 'text-halo-color', 'rgba(255,255,255,0.92)');
+    setPaint(style, id, 'text-halo-width', 1.6);
+  });
+  ['highway-shield-non-us', 'highway-shield-us-interstate', 'road_shield_us'].forEach(function(id) {
+    setLayout(style, id, 'icon-size', 1.15);
+    setLayout(style, id, 'text-size', 11);
+  });
+  ['label_city', 'label_city_capital', 'label_town', 'label_village', 'label_other'].forEach(function(id) {
+    setPaint(style, id, 'text-color', '#202124');
+    setPaint(style, id, 'text-halo-color', '#ffffff');
+    setPaint(style, id, 'text-halo-width', 1.6);
+  });
+  ['water_name_point_label', 'water_name_line_label', 'waterway_line_label'].forEach(function(id) {
+    setPaint(style, id, 'text-color', '#2b6cb0');
+  });
+  /* House numbers at street zoom, like Google Maps */
+  if (!layerById(style, 'housenumber')) {
+    style.layers.push({
+      id: 'housenumber', type: 'symbol', source: 'openmaptiles',
+      'source-layer': 'housenumber', minzoom: 17,
+      layout: {'text-field': ['get', 'housenumber'],
+        'text-font': ['Noto Sans Regular'], 'text-size': 10},
+      paint: {'text-color': '#80868b',
+        'text-halo-color': 'rgba(255,255,255,0.9)', 'text-halo-width': 1}
+    });
+  }
+  return style;
+}
+
+function poiLayer(id, minzoom, rankFilter, night) {
+  return {
+    id: id, type: 'symbol', source: 'openmaptiles', 'source-layer': 'poi',
+    minzoom: minzoom,
+    filter: ['all', ['match', ['geometry-type'], ['MultiPoint', 'Point'], true, false], rankFilter],
+    layout: {
+      'icon-image': ['match', ['get', 'subclass'], ['florist', 'furniture'],
+        ['get', 'subclass'], ['get', 'class']],
+      'icon-size': 1.0, 'text-anchor': 'top', 'text-field': NAME_FIELD,
+      'text-font': ['Noto Sans Italic'], 'text-max-width': 9,
+      'text-offset': [0, 0.6], 'text-size': 12
+    },
+    paint: {'text-color': night ? '#c9d1d9' : '#3c4043',
+      'text-halo-color': night ? 'rgba(0,0,0,0.85)' : '#ffffff',
+      'text-halo-width': 1.3}
+  };
+}
+function customiseNight(style) {
+  setPaint(style, 'background', 'background-color', '#0d1117');
+  /* Remove any raster underlay (natural-earth shaded relief has bright
+     blue oceans and can show through at low zoom). */
+  style.layers = style.layers.filter(function(l) { return l.type !== 'raster'; });
+  if (style.sources) { delete style.sources.ne2_shaded; delete style.sources.natural_earth; }
+  /* Deep-navy water on EVERY water-ish layer, whatever its id/type. */
+  style.layers.forEach(function(l) {
+    if (!/water|ocean|sea/.test(l.id)) return;
+    l.paint = l.paint || {};
+    if (l.type === 'fill') { l.paint['fill-color'] = '#0e2a52'; l.paint['fill-opacity'] = 1; }
+    if (l.type === 'line') { l.paint['line-color'] = '#163a63'; }
+  });
+  setPaint(style, 'building', 'fill-color', '#1c2129');
+  setPaint(style, 'building', 'fill-outline-color', '#2d333d');
+  setPaint(style, 'highway_minor', 'line-color', '#2d333d');
+  setPaint(style, 'highway_major_inner', 'line-color', '#3d4452');
+  setPaint(style, 'highway_motorway_inner', 'line-color', '#8a5a2b');
+  /* Street names: brighter + bigger */
+  ['highway_name_other', 'highway_name_motorway'].forEach(function(id) {
+    setLayout(style, id, 'text-size',
+      ['interpolate', ['linear'], ['zoom'], 12, 11.5, 15, 13, 17, 14]);
+    setLayout(style, id, 'text-transform', 'none');
+    setPaint(style, id, 'text-color', '#aeb6c2');
+    setPaint(style, id, 'text-halo-color', 'rgba(0,0,0,0.9)');
+    setPaint(style, id, 'text-halo-width', 1.4);
+  });
+  ['place_city', 'place_city_large', 'place_town', 'place_village',
+   'place_suburb', 'place_other'].forEach(function(id) {
+    setPaint(style, id, 'text-color', '#e6edf3');
+    setPaint(style, id, 'text-halo-color', 'rgba(0,0,0,0.9)');
+    setPaint(style, id, 'text-halo-width', 1.5);
+  });
+  setPaint(style, 'water_name', 'text-color', '#5b7fa6');
+  /* Add POI names/icons + 3D buildings (dark style lacks both) */
+  if (!layerById(style, 'building-3d')) {
+    var idx = 0;
+    for (var i = 0; i < style.layers.length; i++)
+      if (style.layers[i].id === 'building') idx = i + 1;
+    style.layers.splice(idx, 0, {
+      id: 'building-3d', type: 'fill-extrusion', source: 'openmaptiles',
+      'source-layer': 'building', minzoom: 14,
+      filter: ['!', ['has', 'hide_3d']],
+      paint: {'fill-extrusion-base': ['get', 'render_min_height'],
+        'fill-extrusion-color': '#232a35',
+        'fill-extrusion-height': ['get', 'render_height'],
+        'fill-extrusion-opacity': 0.9}
+    });
+  }
+  if (!layerById(style, 'poi_r1')) {
+    var before = style.layers.length;
+    for (var j = 0; j < style.layers.length; j++)
+      if (style.layers[j].id.indexOf('place_') === 0) { before = j; break; }
+    style.layers.splice(before, 0,
+      poiLayer('poi_r1', 14, ['all', ['>=', ['get', 'rank'], 1], ['<', ['get', 'rank'], 7]], true),
+      poiLayer('poi_r7', 15, ['all', ['>=', ['get', 'rank'], 7], ['<', ['get', 'rank'], 20]], true),
+      poiLayer('poi_r20', 16, ['>=', ['get', 'rank'], 20], true));
+  }
+  return style;
+}
+
+function loadStyle(name, cb) {
+  if (name === 'satellite') { cb(SATELLITE); return; }
+  if (styleCache[name]) { cb(styleCache[name]); return; }
+  fetch(STYLE_URLS[name])
+    .then(function(r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function(style) {
+      var out = name === 'day' ? customiseDay(style) : customiseNight(style);
+      styleCache[name] = out; cb(out);
+    })
+    .catch(function() { cb(STYLE_URLS[name]); /* plain style fallback */ });
+}
+
+var easeOutCubic = function(t) { return 1 - Math.pow(1 - t, 3); };
+var map = new maplibregl.Map({
+  container: 'map',
+  style: {version: 8, sources: {}, layers: [
+    {id: 'bg', type: 'background', paint: {'background-color': '#0B1E3A'}}]},
+  center: [startLng, startLat],
+  zoom: startZoom,
+  maxPitch: 60,
+  fadeDuration: 0, /* tiles appear instantly, no fade repaint */
+  maxTileCacheSize: 512, /* keep more tiles cached for smooth panning */
+  refreshExpiredTiles: false,
+  attributionControl: false /* custom tiny (i) button below */
+});
+/* Compass button = bearing/pitch reset; rotate + pitch gestures on */
+map.addControl(new maplibregl.NavigationControl(
+  {showCompass: true, visualizePitch: true}), 'bottom-right');
+map.dragRotate.enable();
+map.touchPitch.enable();
+map.touchZoomRotate.enable();
+map.scrollZoom.enable();
+loadStyle(currentLayer, function(style) { map.setStyle(style, {diff: false}); });
+
+function smoothFly(lng, lat, zoom, duration) {
+  map.flyTo({center: [lng, lat], zoom: zoom, duration: duration || 900,
+    curve: 1.25, speed: 1.1, easing: easeOutCubic, essential: true});
+}
+
+/* ---- Accuracy circles with animated radius ---- */
+var displayAccuracy = startAccuracy, accuracyAnim = null;
+function circlePolygon(lat, lng, radiusM) {
+  var pts = [], R = 6371000, d = radiusM / R;
+  var la = lat * Math.PI / 180, lo = lng * Math.PI / 180;
+  for (var i = 0; i <= 64; i++) {
+    var brg = i / 64 * 2 * Math.PI;
+    var la2 = Math.asin(Math.sin(la) * Math.cos(d) + Math.cos(la) * Math.sin(d) * Math.cos(brg));
+    var lo2 = lo + Math.atan2(Math.sin(brg) * Math.sin(d) * Math.cos(la),
+                              Math.cos(d) - Math.sin(la) * Math.sin(la2));
+    pts.push([lo2 * 180 / Math.PI, la2 * 180 / Math.PI]);
+  }
+  return {type: 'Feature', geometry: {type: 'Polygon', coordinates: [pts]}};
+}
+var marker = null, pinEl = null;
+var pinLat = startLat, pinLng = startLng, hasPin = false, pinDragging = false;
+var drawQueued = false;
+function drawAccuracy() {
+  if (!hasPin || !map.isStyleLoaded()) return;
+  var data = circlePolygon(pinLat, pinLng, displayAccuracy);
+  if (map.getSource('accuracy')) {
+    map.getSource('accuracy').setData(data);
+  } else {
+    map.addSource('accuracy', {type: 'geojson', data: data});
+    map.addLayer({id: 'accuracy-fill', type: 'fill', source: 'accuracy',
+      paint: {'fill-color': '#2DF59A', 'fill-opacity': 0.14}});
+    map.addLayer({id: 'accuracy-line', type: 'line', source: 'accuracy',
+      paint: {'line-color': '#2DF59A', 'line-width': 1.5, 'line-opacity': 0.9}});
+  }
+}
+function queueDrawAccuracy() { /* rAF-throttle during drag */
+  if (drawQueued) return; drawQueued = true;
+  requestAnimationFrame(function() { drawQueued = false; drawAccuracy(); });
+}
+var currentMarker = null;
+var currentLat = 0, currentLng = 0, currentAccuracy = 30, hasCurrent = false;
+function drawCurrentAccuracy() {
+  if (!hasCurrent || !map.isStyleLoaded()) return;
+  var data = circlePolygon(currentLat, currentLng, currentAccuracy);
+  if (map.getSource('current-accuracy')) {
+    map.getSource('current-accuracy').setData(data);
+  } else {
+    map.addSource('current-accuracy', {type: 'geojson', data: data});
+    map.addLayer({id: 'current-accuracy-fill', type: 'fill', source: 'current-accuracy',
+      paint: {'fill-color': '#2DF59A', 'fill-opacity': 0.12}});
+    map.addLayer({id: 'current-accuracy-line', type: 'line', source: 'current-accuracy',
+      paint: {'line-color': '#2DF59A', 'line-width': 1.2, 'line-opacity': 0.6}});
+  }
+}
+/* Android tells us where the bottom sheet top is (dp == CSS px) so the
+   zoom/compass stack clears the current-location button with a gap. */
+window.setSheetTop = function(dp) {
+  var v = parseFloat(dp);
+  if (v > 0) document.documentElement.style.setProperty('--sheet-top', v + 'px');
+};
+function applyNightWater() {
+  if (currentLayer !== 'night') return;
+  try {
+    var layers = (map.getStyle() || {}).layers || [];
+    layers.forEach(function(l) {
+      try {
+        if (l.type === 'raster') map.setLayoutProperty(l.id, 'visibility', 'none');
+        if (!/water|ocean|sea/.test(l.id)) return;
+        if (l.type === 'fill') {
+          map.setPaintProperty(l.id, 'fill-color', '#0e2a52');
+          map.setPaintProperty(l.id, 'fill-opacity', 1);
+        }
+        if (l.type === 'line') map.setPaintProperty(l.id, 'line-color', '#163a63');
+      } catch (e) {}
+    });
+    if (map.getLayer('background'))
+      map.setPaintProperty('background', 'background-color', '#0d1117');
+  } catch (e) {}
+}
+var ATTRIBUTION = {
+  day: 'OpenFreeMap \u00b7 OpenMapTiles \u00b7 \u00a9 OpenStreetMap contributors',
+  night: 'OpenFreeMap \u00b7 OpenMapTiles \u00b7 \u00a9 OpenStreetMap contributors',
+  satellite: 'Esri, Maxar, Earthstar Geographics'
+};
+function refreshAttribution() {
+  document.getElementById('attrib-text').textContent =
+    ATTRIBUTION[currentLayer] || ATTRIBUTION.night;
+}
+document.getElementById('attrib').addEventListener('click', function(e) {
+  e.stopPropagation();
+  var t = document.getElementById('attrib-text');
+  refreshAttribution();
+  t.style.display = t.style.display === 'block' ? 'none' : 'block';
+});
+refreshAttribution();
+map.on('style.load', function() {
+  applyNightWater();
+  drawAccuracy(); drawCurrentAccuracy();
+});
+map.on('idle', applyNightWater);
+
+/* Glide a marker smoothly to a new position (rAF interpolation) */
+function glideMarker(mk, toLat, toLng, duration, onFrame, done) {
+  var from = mk.getLngLat(), t0 = null;
+  var dLat = toLat - from.lat, dLng = toLng - from.lng;
+  if (Math.abs(dLat) < 1e-9 && Math.abs(dLng) < 1e-9) { if (done) done(); return; }
+  function frame(ts) {
+    if (!t0) t0 = ts;
+    var t = Math.min(1, (ts - t0) / (duration || 480));
+    var e = easeOutCubic(t);
+    var lat = from.lat + dLat * e, lng = from.lng + dLng * e;
+    mk.setLngLat([lng, lat]);
+    if (onFrame) onFrame(lat, lng);
+    if (t < 1) requestAnimationFrame(frame); else if (done) done();
+  }
+  requestAnimationFrame(frame);
+}
+
+window.showCurrentLocation = function(lat, lng, accuracy, zoom) {
+  currentLat = lat; currentLng = lng; hasCurrent = true;
+  var r = parseFloat(accuracy);
+  if (r > 0) currentAccuracy = r;
+  if (!currentMarker) {
+    var el = document.createElement('div');
+    el.className = 'current-location-dot';
+    currentMarker = new maplibregl.Marker({element: el, anchor: 'center'})
+      .setLngLat([lng, lat]).addTo(map);
+    drawCurrentAccuracy();
+  } else {
+    glideMarker(currentMarker, lat, lng, 550, function(a, b) {
+      currentLat = a; currentLng = b; drawCurrentAccuracy();
+    }, function() { currentLat = lat; currentLng = lng; drawCurrentAccuracy(); });
+  }
+  smoothFly(lng, lat, zoom || 15.5, 950);
+};
+
+function report(lat, lng) {
+  if (window.Android && Android.onMapTap) Android.onMapTap(lat, lng);
+}
+function dropBounce() {
+  if (!pinEl) return;
+  pinEl.classList.remove('drop');
+  void pinEl.offsetWidth; /* restart animation */
+  pinEl.classList.add('drop');
+}
+function ensurePin(lat, lng, glide) {
+  var existed = !!marker;
+  pinLat = lat; pinLng = lng; hasPin = true;
+  if (!marker) {
+    pinEl = document.createElement('div');
+    pinEl.className = 'teleport-pin';
+    pinEl.innerHTML = '<div class="pin"><svg width="48" height="56" viewBox="0 0 24 28"><path d="M12 27S3 17 3 11a9 9 0 0118 0c0 6-9 16-9 16z" fill="#2df59a"></path><circle cx="12" cy="11" r="3.5" fill="#0a1024"></circle></svg></div>';
+    marker = new maplibregl.Marker({element: pinEl, draggable: true, anchor: 'bottom'})
+      .setLngLat([lng, lat]).addTo(map);
+    marker.on('dragstart', function() {
+      pinDragging = true; pinEl.classList.add('dragging');
+    });
+    marker.on('drag', function() {
+      var ll = marker.getLngLat(); pinLat = ll.lat; pinLng = ll.lng;
+      queueDrawAccuracy();
+    });
+    marker.on('dragend', function() {
+      pinDragging = false; pinEl.classList.remove('dragging');
+      var ll = marker.getLngLat(); pinLat = ll.lat; pinLng = ll.lng;
+      drawAccuracy(); dropBounce(); report(ll.lat, ll.lng);
+    });
+    dropBounce();
+  } else if (glide && !pinDragging) {
+    glideMarker(marker, lat, lng, 480, function(a, b) {
+      pinLat = a; pinLng = b; queueDrawAccuracy();
+    }, function() { pinLat = lat; pinLng = lng; drawAccuracy(); });
+    return;
+  } else {
+    marker.setLngLat([lng, lat]);
+  }
+  drawAccuracy();
+}
+if (startPin) ensurePin(startLat, startLng, false);
+
+map.on('click', function(e) {
+  ensurePin(e.lngLat.lat, e.lngLat.lng, !!marker);
+  report(e.lngLat.lat, e.lngLat.lng);
+});
+window.getCenter = function() { var c = map.getCenter(); return c.lat + ',' + c.lng; };
+window.setPin = function(lat, lng, zoom) {
+  ensurePin(lat, lng, true);
+  if (zoom) {
+    smoothFly(lng, lat, zoom, 900);
+  } else if (!map.getBounds().contains([lng, lat])) {
+    map.panTo([lng, lat], {duration: 550, easing: easeOutCubic});
+  }
+};
+window.setAccuracy = function(metres) {
+  var r = parseFloat(metres);
+  if (!(r > 0) || r === startAccuracy) return;
+  startAccuracy = r;
+  if (accuracyAnim) cancelAnimationFrame(accuracyAnim);
+  var from = displayAccuracy, t0 = null;
+  function frame(ts) {
+    if (!t0) t0 = ts;
+    var t = Math.min(1, (ts - t0) / 380);
+    displayAccuracy = from + (r - from) * easeOutCubic(t);
+    drawAccuracy();
+    if (t < 1) accuracyAnim = requestAnimationFrame(frame);
+  }
+  accuracyAnim = requestAnimationFrame(frame);
+};
+window.setLayer = function(name) {
+  var target = ALIASES[name];
+  if (!target || target === currentLayer) return;
+  currentLayer = target;
+  loadStyle(currentLayer, function(style) {
+    if (currentLayer === target) map.setStyle(style, {diff: false});
+  });
+  if (window.Android && Android.onLayerChange) Android.onLayerChange(currentLayer);
+};
+</script>
+</body>
+</html>
