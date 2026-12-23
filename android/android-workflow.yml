@@ -1,0 +1,56 @@
+# Teleport Android APK build.
+#
+# To activate: move this file to .github/workflows/android.yml
+# (it lives here because some publishing tools cannot write workflow files).
+#
+# Builds a debug-signed APK (a throwaway debug keystore is generated in CI;
+# it will NOT match a locally signed install, so uninstall first if Android
+# refuses the update). On a version tag (v*) it also attaches the APK to a
+# GitHub Release.
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Pillow (launcher icon generation)
+        run: pip install pillow
+
+      - name: Accept Android SDK licences
+        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null; echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> $GITHUB_PATH
+
+      - name: Build debug APK
+        working-directory: android
+        env:
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
+          OUT: ${{ github.workspace }}/Teleport.apk
+        run: ./build-apk.sh
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Teleport-apk
+          path: Teleport.apk
+
+      - name: Attach APK to release (tags only)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Teleport.apk
