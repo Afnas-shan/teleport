@@ -1,0 +1,19 @@
+# Signing keys - never commit
+*.keystore
+*.jks
+keystore.properties
+
+# Build output
+android/build/
+*.apk
+*.idsig
+*.aab
+
+# Generated launcher icons (build-apk.sh regenerates them)
+android/app/src/main/res/mipmap-*/ic_launcher*.png
+
+# Local / editor
+.DS_Store
+.idea/
+*.iml
+local.properties
